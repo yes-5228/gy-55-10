@@ -1,5 +1,5 @@
-import { PackagePlus, RefreshCw } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import { PackagePlus, RefreshCw, Search, X } from "lucide-react";
+import React, { useEffect, useState, useRef } from "react";
 
 import { parcelsApi } from "../api/modules";
 import DataTable from "../components/DataTable";
@@ -22,12 +22,33 @@ export default function InboundPage() {
   const [parcels, setParcels] = useState([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [searchKeyword, setSearchKeyword] = useState("");
+  const searchTimerRef = useRef(null);
 
-  const loadParcels = () => parcelsApi.list().then(setParcels);
+  const loadParcels = (params) => parcelsApi.list(params).then(setParcels);
 
   useEffect(() => {
     loadParcels();
   }, []);
+
+  const handleSearchChange = (event) => {
+    const value = event.target.value;
+    setSearchKeyword(value);
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+    searchTimerRef.current = setTimeout(() => {
+      loadParcels({ search: value });
+    }, 300);
+  };
+
+  const clearSearch = () => {
+    setSearchKeyword("");
+    if (searchTimerRef.current) {
+      clearTimeout(searchTimerRef.current);
+    }
+    loadParcels();
+  };
 
   const updateField = (event) => {
     setForm({ ...form, [event.target.name]: event.target.value });
@@ -74,13 +95,30 @@ export default function InboundPage() {
         <section className="panel">
           <div className="panel-title">
             <h2>快件列表</h2>
-            <button className="ghost" onClick={loadParcels}><RefreshCw size={16} />刷新</button>
+            <div className="panel-actions">
+              <div className="search-box">
+                <Search size={16} />
+                <input
+                  type="text"
+                  placeholder="搜索运单号 / 收件人 / 手机号"
+                  value={searchKeyword}
+                  onChange={handleSearchChange}
+                />
+                {searchKeyword && (
+                  <button type="button" className="search-clear" onClick={clearSearch} aria-label="清除搜索">
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+              <button className="ghost" onClick={() => loadParcels({ search: searchKeyword })}><RefreshCw size={16} />刷新</button>
+            </div>
           </div>
           <DataTable
             rows={parcels}
             columns={[
               { key: "tracking_no", title: "运单号" },
               { key: "receiver_name", title: "收件人" },
+              { key: "receiver_phone", title: "手机号" },
               { key: "cell", title: "柜格", render: (row) => row.locker_cell_detail?.code },
               { key: "pickup_code", title: "取件码" },
               { key: "status", title: "状态", render: (row) => <StatusBadge status={row.status} label={row.status_label} /> },

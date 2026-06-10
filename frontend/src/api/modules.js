@@ -8,7 +8,7 @@ export const lockersApi = {
 };
 
 export const parcelsApi = {
-  list: () => api.get("/parcels/"),
+  list: (params) => api.get("/parcels/", params),
   inbound: (payload) => api.post("/parcels/inbound/", payload),
   open: (pickupCode) => api.post("/parcels/open/", { pickup_code: pickupCode }),
 };

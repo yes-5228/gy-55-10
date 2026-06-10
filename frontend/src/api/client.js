@@ -16,8 +16,20 @@ async function request(path, options = {}) {
   return data;
 }
 
+function buildQueryString(params) {
+  if (!params || Object.keys(params).length === 0) return "";
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      search.append(key, value);
+    }
+  });
+  const qs = search.toString();
+  return qs ? `?${qs}` : "";
+}
+
 export const api = {
-  get: (path) => request(path),
+  get: (path, params) => request(`${path}${buildQueryString(params)}`),
   post: (path, body) => request(path, { method: "POST", body: JSON.stringify(body) }),
   patch: (path, body) => request(path, { method: "PATCH", body: JSON.stringify(body) }),
 };

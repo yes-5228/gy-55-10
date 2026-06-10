@@ -1,3 +1,4 @@
+from django.db import models
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -14,6 +15,17 @@ from .services import inbound_parcel, open_by_pickup_code
 class ParcelViewSet(viewsets.ModelViewSet):
     queryset = Parcel.objects.select_related("locker_cell").all()
     serializer_class = ParcelSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        search = self.request.query_params.get("search", "").strip()
+        if search:
+            queryset = queryset.filter(
+                models.Q(tracking_no__icontains=search)
+                | models.Q(receiver_name__icontains=search)
+                | models.Q(receiver_phone__icontains=search)
+            )
+        return queryset
 
     @action(detail=False, methods=["post"])
     def inbound(self, request):
